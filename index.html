@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>プレミアム・ダイスコロシアム - 極限カスタム版</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (アイコングラフィック用) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    
+    <style>
+        /* カスタムCSS変数によるテーマ設定 */
+        :root {
+            --bg-from: #1e1b4b;
+            --bg-to: #0f172a;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --panel-bg: rgba(15, 23, 42, 0.4);
+            --panel-border: rgba(30, 41, 59, 0.8);
+            --card-bg: rgba(30, 41, 59, 0.4);
+            --card-border: rgba(51, 65, 85, 0.5);
+            --shadow-intensity: rgba(0, 0, 0, 0.3);
+        }
+
+        /* ライトモード用デフォルト変数 */
+        .light-theme {
+            --bg-from: #f1f5f9;
+            --bg-to: #cbd5e1;
+            --text-color: #0f172a;
+            --text-muted: #475569;
+            --panel-bg: rgba(255, 255, 255, 0.65);
+            --panel-border: rgba(203, 213, 225, 0.9);
+            --card-bg: rgba(241, 245, 249, 0.7);
+            --card-border: rgba(148, 163, 184, 0.4);
+            --shadow-intensity: rgba(148, 163, 184, 0.15);
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: radial-gradient(circle at center, var(--bg-from) 0%, var(--bg-to) 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.5s ease, color 0.3s ease;
+        }
+        
+        .retro-font {
+            font-family: 'DotGothic16', sans-serif;
+        }
+
+        .mono-font {
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* 3Dダイスのための3D空間設定 */
+        .dice-container {
+            perspective: 1000px;
+        }
+
+        .dice-3d {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+        }
+
+        /* 高速オート用の高速回転アニメーション */
+        .dice-3d.fast-spin {
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.4, 1) !important;
+        }
+
+        /* ターボコマンド用の極超高速回転 */
+        .dice-3d.turbo-spin {
+            transition: transform 0.08s linear !important;
+        }
+
+        .dice-face {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: white;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.1), 0 5px 10px var(--shadow-intensity);
+            backface-visibility: hidden;
+        }
+
+        /* クラシック（白） */
+        .skin-classic .dice-face {
+            background: #ffffff;
+            border-color: #cbd5e1;
+        }
+        .skin-classic .dot { background: #1e293b; }
+        .skin-classic .dot.red { background: #ef4444; }
+
+        /* サイバーパンク */
+        .skin-cyber .dice-face {
+            background: #0f172a;
+            border: 2px solid #06b6d4;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.6), inset 0 0 10px rgba(6, 182, 212, 0.4);
+        }
+        .skin-cyber .dot { background: #06b6d4; box-shadow: 0 0 5px #06b6d4; }
+        .skin-cyber .dot.red { background: #f43f5e; box-shadow: 0 0 5px #f43f5e; }
+
+        /* ゴールド */
+        .skin-gold .dice-face {
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            border: 2px solid #f59e0b;
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        .skin-gold .dot { background: #1e293b; }
+        .skin-gold .dot.red { background: #7f1d1d; }
+
+        /* ルビー */
+        .skin-ruby .dice-face {
+            background: linear-gradient(135deg, #f43f5e 0%, #be123c 100%);
+            border: 2px solid #fda4af;
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+        .skin-ruby .dot { background: #ffffff; }
+        .skin-ruby .dot.red { background: #fef08a; }
+
+        /* ギャラクシー */
+        .skin-galaxy .dice-face {
+            background: linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #ec4899 100%);
+            border: 2px solid #f472b6;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.6), inset 0 0 8px rgba(255, 255, 255, 0.4);
+        }
+        .skin-galaxy .dot { background: #ffffff; box-shadow: 0 0 4px #ffffff; }
+        .skin-galaxy .dot.red { background: #67e8f9; box-shadow: 0 0 6px #67e8f9; }
+
+        /* 超難度スキン：ダークアビス */
+        .skin-abyss .dice-face {
+            background: linear-gradient(135deg, #09090b 0%, #18181b 100%);
+            border: 2px solid #a21caf;
+            box-shadow: 0 0 15px rgba(162, 28, 175, 0.6), inset 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+        .skin-abyss .dot { background: #d946ef; box-shadow: 0 0 6px #d946ef; }
+        .skin-abyss .dot.red { background: #38bdf8; box-shadow: 0 0 6px #38bdf8; }
+
+        /* 超難度スキン：ゴッドエンペラー */
+        .skin-god .dice-face {
+            background: radial-gradient(circle, #fef08a 0%, #ca8a04 100%);
+            border: 2px solid #eab308;
+            box-shadow: 0 0 25px rgba(234, 179, 8, 0.8), inset 0 0 15px rgba(255, 255, 255, 0.6);
+            animation: god-glow 2s infinite alternate;
+        }
+        .skin-god .dot { background: #0f172a; }
+        .skin-god .dot.red { background: #dc2626; box-shadow: 0 0 8px #dc2626; }
+
+        @keyframes god-glow {
+            0% { box-shadow: 0 0 15px rgba(234, 179, 8, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.3); }
+            100% { box-shadow: 0 0 30px rgba(234, 179, 8, 1), inset 0 0 20px rgba(255, 255, 255, 0.7); }
+        }
+
+        /* 3D 配置定義 */
+        .face-1 { transform: rotateY(0deg) translateZ(40px); }
+        .face-2 { transform: rotateY(90deg) translateZ(40px); }
+        .face-3 { transform: rotateX(90deg) translateZ(40px); }
+        .face-4 { transform: rotateX(-90deg) translateZ(40px); }
+        .face-5 { transform: rotateY(-90deg) translateZ(40px); }
+        .face-6 { transform: rotateY(180deg) translateZ(40px); }
+
+        /* 出目の回転角度 */
+        .show-1 { transform: rotateX(0deg) rotateY(0deg); }
+        .show-2 { transform: rotateX(0deg) rotateY(-90deg); }
+        .show-3 { transform: rotateX(-90deg) rotateY(0deg); }
+        .show-4 { transform: rotateX(90deg) rotateY(0deg); }
+        .show-5 { transform: rotateX(0deg) rotateY(90deg); }
+        .show-6 { transform: rotateX(180deg) rotateY(0deg); }
+
+        /* ダイスのドット配置 */
+        .grid-dots {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            justify-self: center;
+            align-self: center;
+        }
+
+        /* 紙吹雪用アニメーション */
+        @keyframes confetti-fall {
+            0% { transform: translateY(-50px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            z-index: 99;
+            animation: confetti-fall 3s linear forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+
+    <!-- ヘッダー -->
+    <header class="border-b bg-slate-900/80 backdrop-blur-md sticky top-0 z-30 px-6 py-4" style="border-color: var(--panel-border);">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2.5 rounded-xl shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-dice text-2xl text-white animate-bounce"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-wider bg-gradient-to-r from-indigo-400 via-pink-400 to-yellow-400 bg-clip-text text-transparent">DICE COLOSSEUM</h1>
+                    <p class="text-xs" style="color: var(--text-muted);">プレミアム・ダイスコロシアム</p>
+                </div>
+            </div>
+
+            <!-- 右側のヘッダー要素 (サウンド/称号) -->
+            <div class="flex items-center gap-3">
+                <!-- クイックサウンドボタン -->
+                <button onclick="toggleSound()" id="quick-sound-btn" class="w-10 h-10 rounded-xl flex items-center justify-center transition-all border text-lg hover:opacity-80" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                    <i class="fa-solid fa-volume-high text-indigo-400"></i>
+                </button>
+                
+                <!-- 現在の称号表示 -->
+                <div class="flex items-center gap-3 px-4 py-2 rounded-xl border" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                    <span class="text-xs" style="color: var(--text-muted);">現在の称号:</span>
+                    <span id="header-title" class="px-3 py-1 bg-indigo-500/20 text-indigo-400 dark:text-indigo-300 border border-indigo-500/30 rounded-lg text-sm font-bold retro-font tracking-wider">
+                        始まりの挑戦者
+                    </span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-5xl w-full mx-auto p-4 sm:p-6 flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- 左カラム：ゲームコントローラー、ゲーム画面 -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            
+            <!-- モードセレクター -->
+            <div class="border rounded-2xl p-2 flex gap-2" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                <button id="btn-mode-normal" onclick="switchMode('normal')" class="flex-1 py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-300 bg-indigo-600 text-white shadow-lg shadow-indigo-600/20">
+                    <i class="fa-solid fa-square-dice"></i> シングルロール
+                </button>
+                <button id="btn-mode-zorome" onclick="switchMode('zorome')" class="flex-1 py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:opacity-85" style="color: var(--text-muted);">
+                    <i class="fa-solid fa-dice-d6"></i> ぞろ目チャレンジ
+                </button>
+            </div>
+
+            <!-- メインボード -->
+            <div class="border backdrop-blur-sm rounded-3xl p-6 sm:p-8 flex flex-col justify-between items-center relative overflow-hidden min-h-[400px]" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                
+                <!-- 背景効果 -->
+                <div class="absolute -top-40 -left-40 w-80 h-80 bg-indigo-600/10 rounded-full filter blur-[80px] pointer-events-none"></div>
+                <div class="absolute -bottom-40 -right-40 w-80 h-80 bg-pink-500/10 rounded-full filter blur-[80px] pointer-events-none"></div>
+
+                <!-- モード情報 & 個数選択 -->
+                <div class="w-full flex justify-between items-center z-10 flex-wrap gap-2">
+                    <div>
+                        <h2 id="board-title" class="text-xl font-black text-indigo-500 dark:text-indigo-300">シングルロール</h2>
+                        <p id="board-desc" class="text-xs mt-1" style="color: var(--text-muted);">1個のダイスを振って運を試すクラシックモード</p>
+                    </div>
+
+                    <!-- ぞろ目の時だけ表示されるダイス数セレクター -->
+                    <div id="dice-count-selector" class="hidden flex items-center gap-2 border p-1.5 rounded-xl" style="background-color: var(--card-bg); border-color: var(--card-border);">
+                        <span class="text-xs font-bold px-2" style="color: var(--text-muted);">個数:</span>
+                        <div class="flex gap-1" id="dice-qty-container">
+                            <button onclick="setDiceCount(2)" class="dice-qty-btn w-8 h-8 rounded-lg font-bold text-sm bg-indigo-600 text-white transition-all">2</button>
+                            <button onclick="setDiceCount(3)" class="dice-qty-btn w-8 h-8 rounded-lg font-bold text-sm hover:bg-black/10 dark:hover:bg-white/10 transition-all" style="color: var(--text-color);">3</button>
+                            <button onclick="setDiceCount(4)" class="dice-qty-btn w-8 h-8 rounded-lg font-bold text-sm hover:bg-black/10 dark:hover:bg-white/10 transition-all" style="color: var(--text-color);">4</button>
+                            <button onclick="setDiceCount(5)" class="dice-qty-btn w-8 h-8 rounded-lg font-bold text-sm hover:bg-black/10 dark:hover:bg-white/10 transition-all" style="color: var(--text-color);">5</button>
+                            <button onclick="setDiceCount(6)" class="dice-qty-btn w-8 h-8 rounded-lg font-bold text-sm hover:bg-black/10 dark:hover:bg-white/10 transition-all" style="color: var(--text-color);">6</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ダイス配置エリア -->
+                <div id="dice-playground" class="flex flex-wrap justify-center items-center gap-8 py-12 px-4 w-full min-h-[180px] z-10">
+                    <!-- JavaScriptでダイスが生成されます -->
+                </div>
+
+                <!-- 操作ボタン & 結果通知 -->
+                <div class="w-full text-center z-10 flex flex-col items-center gap-4">
+                    <div id="result-message" class="h-8 font-extrabold text-lg text-yellow-500 dark:text-yellow-400 tracking-wide transition-all duration-300 opacity-0">
+                        <!-- 結果がここに表示されます -->
+                    </div>
+
+                    <!-- 通常＆自動プレイ操作ボタンエリア -->
+                    <div class="flex flex-col sm:flex-row gap-3 w-full justify-center">
+                        <!-- 通常ロールボタン -->
+                        <button id="btn-roll" onclick="rollDice()" class="relative group overflow-hidden bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-600 hover:to-pink-600 text-white font-black text-xl py-4 px-12 rounded-2xl shadow-xl shadow-indigo-500/20 hover:shadow-indigo-500/40 active:scale-95 transition-all duration-150 w-full sm:w-auto tracking-widest flex items-center justify-center gap-3">
+                            <i class="fa-solid fa-dice-five text-2xl animate-spin"></i>
+                            <span>ダイスを振る！</span>
+                            <div class="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                        </button>
+
+                        <!-- 自動ロールトグルボタン -->
+                        <button id="btn-auto-roll" onclick="toggleAutoRoll()" class="py-4 px-6 rounded-2xl font-black text-sm border-2 transition-all flex items-center justify-center gap-2 hover:bg-slate-500/10 w-full sm:w-auto" style="border-color: var(--card-border); color: var(--text-color);">
+                            <i class="fa-solid fa-play text-emerald-400"></i>
+                            <span id="auto-btn-text">自動で振る (OFF)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 出目分布リアルタイム統計 & 直近の履歴ログ -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- 出目の分布メーター -->
+                <div class="border backdrop-blur-sm rounded-2xl p-5 flex flex-col justify-between" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                    <div>
+                        <h3 class="text-sm font-bold flex items-center gap-2 mb-3" style="color: var(--text-color);">
+                            <i class="fa-solid fa-chart-bar text-indigo-400"></i> 出目分布リアルタイム統計
+                        </h3>
+                        <!-- 1〜6のグリッド分布 -->
+                        <div class="space-y-2.5" id="distribution-bars">
+                            <!-- JSで進捗バーを自動レンダリング -->
+                        </div>
+                    </div>
+                    <!-- リセット・リマインダー -->
+                    <div class="text-[10px] mt-4 flex justify-between items-center" style="color: var(--text-muted);">
+                        <span>ロール時に自動蓄積されます</span>
+                        <button onclick="resetDistributionStats()" class="hover:text-red-400 transition-colors">
+                            <i class="fa-solid fa-rotate-left"></i> 分布データをリセット
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 直近のロール履歴ログ -->
+                <div class="border backdrop-blur-sm rounded-2xl p-5 flex flex-col" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                    <h3 class="text-sm font-bold flex items-center gap-2 mb-3" style="color: var(--text-color);">
+                        <i class="fa-solid fa-clock-rotate-left text-pink-400"></i> 直近のロール履歴 (最新5件)
+                    </h3>
+                    
+                    <div id="history-log-container" class="flex-grow flex flex-col justify-center gap-2 min-h-[140px]">
+                        <!-- JSで履歴リストを生成します -->
+                        <div class="text-xs text-center py-8" style="color: var(--text-muted);">まだロール履歴はありません</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右カラム：統計、カラー＆テーマ設定、シークレットコンソール、スキンショップ、称号 -->
+        <div class="flex flex-col gap-6">
+            
+            <!-- ステータス & 統計 -->
+            <div class="border backdrop-blur-sm rounded-2xl p-6" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                <h3 class="text-md font-bold mb-4 flex items-center gap-2" style="color: var(--text-color);">
+                    <i class="fa-solid fa-chart-simple text-indigo-500"></i> 実績と統計
+                </h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="border p-4 rounded-xl" style="background-color: var(--card-bg); border-color: var(--card-border);">
+                        <span class="text-xs block mb-1" style="color: var(--text-muted);">ぞろ目達成回数</span>
+                        <span id="stats-zorome-count" class="text-2xl font-black text-indigo-500 dark:text-indigo-400 retro-font">0</span>
+                        <span class="text-xs block mt-1" style="color: var(--text-muted);">累計達成</span>
+                    </div>
+                    <div class="border p-4 rounded-xl" style="background-color: var(--card-bg); border-color: var(--card-border);">
+                        <span class="text-xs block mb-1" style="color: var(--text-muted);">現在のダイス数</span>
+                        <span id="stats-current-dice" class="text-2xl font-black text-pink-500 dark:text-pink-400 retro-font">1</span>
+                        <span class="text-xs block mt-1" style="color: var(--text-muted);">個</span>
+                    </div>
+                </div>
+
+                <!-- 累計成績 -->
+                <div class="mt-4 space-y-2 border-t pt-4" style="border-color: var(--card-border);">
+                    <div class="flex justify-between text-xs">
+                        <span style="color: var(--text-muted);">総ロール回数:</span>
+                        <span id="stats-total-rolls" class="font-bold">0回</span>
+                    </div>
+                    <div class="flex justify-between text-xs">
+                        <span style="color: var(--text-muted);">最高難度ぞろ目:</span>
+                        <span id="stats-max-zorome" class="font-bold text-yellow-500">未達成</span>
+                    </div>
+                    <!-- 究極難度の6個ぞろ目カウンター -->
+                    <div class="flex justify-between text-xs border-t border-dashed pt-2" style="border-color: var(--card-border);">
+                        <span style="color: var(--text-muted);" class="font-black flex items-center gap-1">
+                            <i class="fa-solid fa-crown text-yellow-500 animate-pulse"></i> 6個ぞろ目達成:
+                        </span>
+                        <span id="stats-six-zorome" class="font-black text-fuchsia-500 dark:text-fuchsia-400">0回</span>
+                    </div>
+                </div>
+
+                <!-- LINE & クリップボードシェアエリア -->
+                <div class="mt-4 pt-4 border-t flex flex-col gap-2" style="border-color: var(--card-border);">
+                    <p class="text-[10px] uppercase font-bold tracking-wider" style="color: var(--text-muted);">実績をシェアする</p>
+                    <div class="flex gap-2">
+                        <button onclick="shareOnLINE()" class="flex-1 py-2.5 px-3 bg-[#06c755] hover:bg-[#05b04b] text-white rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all shadow-md shadow-[#06c755]/10">
+                            <i class="fa-brands fa-line text-lg"></i> LINEで送る
+                        </button>
+                        <button onclick="copyStats()" class="flex-1 py-2.5 px-3 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-copy"></i> 実績をコピー
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- シークレット・コマンド・コンソール -->
+            <div class="border backdrop-blur-sm rounded-2xl p-6 border-indigo-500/40" style="background-color: rgba(15, 23, 42, 0.75);">
+                <h3 class="text-md font-bold mb-3 flex items-center gap-2 text-indigo-400 tracking-wider">
+                    <i class="fa-solid fa-terminal animate-pulse"></i> SECRET CONSOLE
+                </h3>
+                <p class="text-[10px] text-slate-400 mb-3 leading-relaxed">
+                    特殊コマンドを入力してシステムの一部を変更できます。<br>
+                    <span class="text-indigo-300 font-mono"></span> 
+                </p>
+                <div class="flex gap-2">
+                    <input type="text" id="secret-code-input" placeholder="COMMAND_INPUT..." class="flex-grow bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-indigo-300 focus:outline-none focus:border-indigo-500 font-mono tracking-wider placeholder-slate-600">
+                    <button onclick="checkSecretCode()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-black text-xs transition-colors shadow-md shadow-indigo-600/20 tracking-wider">
+                        EXECUTE
+                    </button>
+                </div>
+                <!-- ターボ状況等のステータスインジケーター -->
+                <div class="mt-3 flex flex-wrap gap-2 text-[10px] font-mono">
+                    <span id="status-turbo" class="hidden px-2 py-0.5 bg-red-950/60 text-red-400 border border-red-800 rounded">TURBO_ENGAGED</span>
+                </div>
+            </div>
+
+            <!-- テーマ & カラー設定 -->
+            <div class="border backdrop-blur-sm rounded-2xl p-6" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                <h3 class="text-md font-bold mb-4 flex items-center gap-2" style="color: var(--text-color);">
+                    <i class="fa-solid fa-sliders text-indigo-500"></i> テーマ・カラー設定
+                </h3>
+                
+                <!-- ダーク / ライト モード切替 -->
+                <div class="flex gap-2 p-1 rounded-xl border mb-4" style="background-color: var(--card-bg); border-color: var(--card-border);">
+                    <button id="theme-btn-dark" onclick="setThemeMode('dark')" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-moon"></i> ダーク
+                    </button>
+                    <button id="theme-btn-light" onclick="setThemeMode('light')" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-sun"></i> ライト
+                    </button>
+                </div>
+
+                <!-- カスタムカラーパレット設定 -->
+                <div class="space-y-3">
+                    <p class="text-xs font-bold" style="color: var(--text-muted);">背景グラデーションをカスタム</p>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px]" style="color: var(--text-muted);">開始色 (From)</label>
+                            <div class="flex items-center gap-2 border p-1.5 rounded-lg" style="background-color: var(--card-bg); border-color: var(--card-border);">
+                                <input type="color" id="picker-bg-from" oninput="updateCustomColors()" class="w-8 h-8 rounded cursor-pointer border-0 p-0 bg-transparent">
+                                <span id="val-bg-from" class="text-[10px] font-mono select-all">#1E1B4B</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px]" style="color: var(--text-muted);">終了色 (To)</label>
+                            <div class="flex items-center gap-2 border p-1.5 rounded-lg" style="background-color: var(--card-bg); border-color: var(--card-border);">
+                                <input type="color" id="picker-bg-to" oninput="updateCustomColors()" class="w-8 h-8 rounded cursor-pointer border-0 p-0 bg-transparent">
+                                <span id="val-bg-to" class="text-[10px] font-mono select-all">#0F172A</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- プリセット簡易カラー -->
+                    <div class="flex gap-2 justify-between">
+                        <button onclick="randomizeColors()" class="py-1 px-2.5 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-500 dark:text-indigo-400 rounded-lg text-[10px] font-bold transition-all">
+                            <i class="fa-solid fa-shuffle"></i> カラーをシャッフル
+                        </button>
+                        <button onclick="resetToThemeDefault()" class="py-1 px-2.5 bg-slate-500/10 hover:bg-slate-500/20 border border-slate-500/30 text-slate-500 dark:text-slate-400 rounded-lg text-[10px] font-bold transition-all">
+                            テーマ初期値に戻す
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 音設定 -->
+                <div class="border-t mt-4 pt-4 flex justify-between items-center" style="border-color: var(--card-border);">
+                    <span class="text-xs font-bold" style="color: var(--text-muted);">効果音</span>
+                    <button onclick="toggleSound()" id="sound-toggle-btn" class="py-1.5 px-3 rounded-lg text-xs font-bold transition-all border flex items-center gap-1.5" style="background-color: var(--card-bg); border-color: var(--card-border); color: var(--text-color);">
+                        <i class="fa-solid fa-volume-high text-indigo-400"></i> オン
+                    </button>
+                </div>
+            </div>
+
+            <!-- スキンショップ -->
+            <div class="border backdrop-blur-sm rounded-2xl p-6" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                <h3 class="text-md font-bold mb-4 flex items-center justify-between" style="color: var(--text-color);">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-palette text-pink-500"></i> ダイススキン
+                    </span>
+                    <span class="text-xs" style="color: var(--text-muted);">特定条件で解放</span>
+                </h3>
+                
+                <div id="skin-list" class="space-y-3">
+                    <!-- JavaScriptでスキン一覧が生成されます -->
+                </div>
+            </div>
+
+            <!-- 称号一覧 -->
+            <div class="border backdrop-blur-sm rounded-2xl p-6" style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                <h3 class="text-md font-bold mb-4 flex items-center justify-between" style="color: var(--text-color);">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-award text-yellow-500"></i> 称号コレクション
+                    </span>
+                </h3>
+                
+                <div id="title-list" class="space-y-3 max-h-[220px] overflow-y-auto pr-1">
+                    <!-- JavaScriptで称号が生成されます -->
+                </div>
+            </div>
+
+            <!-- データリセット -->
+            <button onclick="confirmReset()" class="text-xs hover:text-red-500 text-center transition-colors py-2 flex items-center justify-center gap-2" style="color: var(--text-muted);">
+                <i class="fa-solid fa-trash-can"></i> データをリセットする
+            </button>
+        </div>
+
+    </main>
+
+    <!-- モーダル・ダイアログ (リセット確認など) -->
+    <div id="custom-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl max-w-sm w-full mx-4 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-red-500"></i> データの初期化
+            </h3>
+            <p class="text-sm text-slate-400 mb-6">
+                これまでに獲得したぞろ目の回数、称号、スキン、カラーテーマ、出目の分布や履歴ログがすべてリセットされます。本当によろしいですか？
+            </p>
+            <div class="flex gap-3">
+                <button onclick="closeModal()" class="flex-1 py-2 px-4 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm hover:bg-slate-700 transition">キャンセル</button>
+                <button onclick="resetData()" class="flex-1 py-2 px-4 rounded-xl bg-red-600 text-white font-bold text-sm hover:bg-red-700 transition">リセットする</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- フッター -->
+    <footer class="border-t bg-slate-950 py-4 px-6 text-center text-xs" style="border-color: var(--panel-border); color: var(--text-muted);">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <p>&copy; 2026 Premium Dice Colosseum. All Rights Reserved.</p>
+            <p>オート機能、統計履歴、サウンド設定、コマンド情報を含む全ての情報はブラウザに完全自動保存されます。</p>
+        </div>
+    </footer>
+
+    <!-- 音効果(Web Audio APIで生成) -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playDiceSound() {
+            if (!state.soundOn) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const now = audioCtx.currentTime;
+            const playTimes = state.turboMode ? 2 : 5; // ターボ時は効果音を短縮して詰まらないように
+            const interval = state.turboMode ? 0.05 : 0.12;
+
+            for (let i = 0; i < playTimes; i++) {
+                const triggerTime = now + (i * interval);
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150 + Math.random() * 80, triggerTime);
+                osc.frequency.exponentialRampToValueAtTime(40, triggerTime + 0.1);
+                
+                gain.gain.setValueAtTime(0.12, triggerTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, triggerTime + 0.1);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(triggerTime);
+                osc.stop(triggerTime + 0.1);
+            }
+        }
+
+        function playSuccessSound() {
+            if (!state.soundOn) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const now = audioCtx.currentTime;
+            
+            // ファンファーレ音
+            const notes = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5
+            notes.forEach((freq, index) => {
+                const triggerTime = now + (index * 0.15);
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, triggerTime);
+                
+                gain.gain.setValueAtTime(0.1, triggerTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, triggerTime + 0.4);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(triggerTime);
+                osc.stop(triggerTime + 0.5);
+            });
+        }
+    </script>
+
+    <!-- メインロジック -->
+    <script>
+        // --- 状態管理 ---
+        let state = {
+            mode: 'normal',       // 'normal' または 'zorome'
+            diceCount: 1,         // 現在のダイス個数
+            zoromeCount: 0,       // ぞろ目達成回数 (保存対象)
+            totalRolls: 0,        // 総ロール回数 (保存対象)
+            maxZorome: 0,         // 最高難度ぞろ目の個数 (保存対象)
+            sixZoromeCount: 0,    // 6個ぞろ目の達成回数 (保存対象)
+            selectedSkin: 'classic', // 現在選択中のスキン (保存対象)
+            theme: 'dark',        // 'dark' または 'light' (保存対象)
+            customBgFrom: '#1e1b4b', // カスタム背景From (保存対象)
+            customBgTo: '#0f172a',   // カスタム背景To (保存対象)
+            soundOn: true,        // サウンドON/OFF (保存対象)
+            distribution: {       // 出目統計 (保存対象)
+                1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0
+            },
+            history: [],          // ロール履歴 (保存対象)
+            turboMode: false,     // [シークレット機能] ターボモードの有効/無効フラグ
+            isRolling: false,
+            isAutoRolling: false, // オートロール中フラグ
+            autoRollTimer: null   // オート用タイマー
+        };
+
+        // スキン定義
+        const skins = [
+            { id: 'classic', name: 'クラシックウッド', req: 0, type: 'normal', desc: '初期スキン。清潔感のある白。', class: 'skin-classic' },
+            { id: 'cyber', name: 'サイバーネオン', req: 3, type: 'normal', desc: 'ネオンブルーが怪しく光る未来スキン。', class: 'skin-cyber' },
+            { id: 'gold', name: 'ゴールデンリッチ', req: 10, type: 'normal', desc: '眩しい黄金。勝者のための輝き。', class: 'skin-gold' },
+            { id: 'ruby', name: 'クリムゾンルビー', req: 25, type: 'normal', desc: '深紅に燃えさかる情熱のジュエル。', class: 'skin-ruby' },
+            { id: 'galaxy', name: 'コスミック・ギャラクシー', req: 50, type: 'normal', desc: '宇宙の神秘を詰め込んだ究極のスキン。', class: 'skin-galaxy' },
+            { id: 'abyss', name: 'ダークアビス（深淵）', req: 1, type: 'six', desc: '【限定】極低確率の壁を超えた証。6個ぞろ目を1回達成。', class: 'skin-abyss' },
+            { id: 'god', name: 'ゴッドエンペラー', req: 3, type: 'six', desc: '【神話】もはや奇跡。6個ぞろ目を計3回達成。', class: 'skin-god' }
+        ];
+
+        // 称号定義
+        const titles = [
+            { name: '始まりの挑戦者', req: 0, desc: 'サイコロを振る一歩を踏み出した者' },
+            { name: 'ぞろ目ビギナー', req: 1, desc: '初めてぞろ目を揃えた幸運の初心者' },
+            { name: 'ダブルマスター', req: 5, desc: 'ぞろ目の確率を理解し始めた者' },
+            { name: '確率を弄ぶ者', req: 15, desc: '恐ろしい確率の壁を越えつつある達人' },
+            { name: '運命 of 支配者', req: 30, desc: 'サイコロの神に愛されし無敗の主' },
+            { name: 'ダイスゴッド', req: 60, desc: 'すべてをぞろ目に変える伝説の創造神' }
+        ];
+
+        // 各目のドットのレイアウトパターン (1〜6)
+        const dotPositions = {
+            1: [4],
+            2: [0, 8],
+            3: [0, 4, 8],
+            4: [0, 2, 6, 8],
+            5: [0, 2, 4, 6, 8],
+            6: [0, 2, 3, 5, 6, 8]
+        };
+
+        // --- 初期設定とロード ---
+        window.onload = function() {
+            loadState();
+            switchMode('normal');
+            renderSkins();
+            renderTitles();
+            updateTitleInHeader();
+            applyThemeUI();
+            updateSoundUI();
+            renderDistributionStats();
+            renderHistoryLog();
+            
+            // ターボが保存されていた場合のインジケータ描画
+            if (state.turboMode) {
+                const element = document.getElementById('status-turbo');
+                if (element) element.classList.remove('hidden');
+            }
+        };
+
+        // 保存データのロード（安全強化版）
+        function loadState() {
+            const saved = localStorage.getItem('dice_colosseum_save_v4_secret');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state.zoromeCount = parsed.zoromeCount || 0;
+                    state.totalRolls = parsed.totalRolls || 0;
+                    state.maxZorome = parsed.maxZorome || 0;
+                    state.sixZoromeCount = parsed.sixZoromeCount || 0;
+                    
+                    // スキンのバリデーション
+                    const activeSkin = parsed.selectedSkin || 'classic';
+                    const hasSkin = skins.some(s => s.id === activeSkin);
+                    state.selectedSkin = hasSkin ? activeSkin : 'classic';
+
+                    state.theme = parsed.theme || 'dark';
+                    state.customBgFrom = parsed.customBgFrom || (state.theme === 'dark' ? '#1e1b4b' : '#f1f5f9');
+                    state.customBgTo = parsed.customBgTo || (state.theme === 'dark' ? '#0f172a' : '#cbd5e1');
+                    state.soundOn = parsed.hasOwnProperty('soundOn') ? parsed.soundOn : true;
+                    state.distribution = parsed.distribution || { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+                    state.history = parsed.history || [];
+                    state.turboMode = parsed.turboMode || false;
+                } catch (e) {
+                    console.error("データの読み込みに失敗しました:", e);
+                }
+            } else {
+                state.theme = 'dark';
+                state.customBgFrom = '#1e1b4b';
+                state.customBgTo = '#0f172a';
+                state.soundOn = true;
+                state.distribution = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+                state.history = [];
+                state.turboMode = false;
+            }
+            updateStatsUI();
+        }
+
+        // データの保存
+        function saveState() {
+            const dataToSave = {
+                zoromeCount: state.zoromeCount,
+                totalRolls: state.totalRolls,
+                maxZorome: state.maxZorome,
+                sixZoromeCount: state.sixZoromeCount,
+                selectedSkin: state.selectedSkin,
+                theme: state.theme,
+                customBgFrom: state.customBgFrom,
+                customBgTo: state.customBgTo,
+                soundOn: state.soundOn,
+                distribution: state.distribution,
+                history: state.history,
+                turboMode: state.turboMode
+            };
+            localStorage.setItem('dice_colosseum_save_v4_secret', JSON.stringify(dataToSave));
+            updateStatsUI();
+        }
+
+        // --- 音量コントロール ---
+        function toggleSound() {
+            state.soundOn = !state.soundOn;
+            saveState();
+            updateSoundUI();
+            showToast(state.soundOn ? "🔊 効果音をONにしました" : "🔇 効果音をミュートにしました");
+        }
+
+        function updateSoundUI() {
+            const btns = [document.getElementById('quick-sound-btn'), document.getElementById('sound-toggle-btn')];
+            const iconClass = state.soundOn ? "fa-solid fa-volume-high text-indigo-400" : "fa-solid fa-volume-xmark text-red-400";
+            const textValue = state.soundOn ? "オン" : "ミュート";
+
+            if (btns[0]) {
+                btns[0].innerHTML = `<i class="${iconClass}"></i>`;
+            }
+            if (btns[1]) {
+                btns[1].innerHTML = `<i class="${iconClass}"></i> ${textValue}`;
+            }
+        }
+
+        // --- テーマ & カラーコントロールシステム ---
+        function applyThemeUI() {
+            const rootClass = document.body.classList;
+            
+            if (state.theme === 'dark') {
+                rootClass.remove('light-theme');
+                document.getElementById('theme-btn-dark').className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all bg-indigo-600 text-white shadow-md";
+                document.getElementById('theme-btn-light').className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all hover:bg-black/10 text-slate-400";
+            } else {
+                rootClass.add('light-theme');
+                document.getElementById('theme-btn-dark').className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all hover:bg-white/10 text-slate-500";
+                document.getElementById('theme-btn-light').className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all bg-indigo-600 text-white shadow-md";
+            }
+
+            document.getElementById('picker-bg-from').value = state.customBgFrom;
+            document.getElementById('picker-bg-to').value = state.customBgTo;
+            document.getElementById('val-bg-from').innerText = state.customBgFrom.toUpperCase();
+            document.getElementById('val-bg-to').innerText = state.customBgTo.toUpperCase();
+
+            document.documentElement.style.setProperty('--bg-from', state.customBgFrom);
+            document.documentElement.style.setProperty('--bg-to', state.customBgTo);
+        }
+
+        function setThemeMode(mode) {
+            state.theme = mode;
+            if (mode === 'dark') {
+                state.customBgFrom = '#1e1b4b';
+                state.customBgTo = '#0f172a';
+            } else {
+                state.customBgFrom = '#f1f5f9';
+                state.customBgTo = '#cbd5e1';
+            }
+            saveState();
+            applyThemeUI();
+        }
+
+        function updateCustomColors() {
+            state.customBgFrom = document.getElementById('picker-bg-from').value;
+            state.customBgTo = document.getElementById('picker-bg-to').value;
+            saveState();
+            applyThemeUI();
+        }
+
+        function randomizeColors() {
+            const rc = () => '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
+            state.customBgFrom = rc();
+            state.customBgTo = rc();
+            saveState();
+            applyThemeUI();
+        }
+
+        function resetToThemeDefault() {
+            setThemeMode(state.theme);
+        }
+
+        // --- UIのアップデート ---
+        function updateStatsUI() {
+            document.getElementById('stats-zorome-count').innerText = state.zoromeCount;
+            document.getElementById('stats-current-dice').innerText = state.diceCount;
+            document.getElementById('stats-total-rolls').innerText = state.totalRolls + "回";
+            document.getElementById('stats-max-zorome').innerText = state.maxZorome > 0 ? `${state.maxZorome}連ぞろ目` : '未達成';
+            document.getElementById('stats-six-zorome').innerText = (state.sixZoromeCount || 0) + "回";
+            updateTitleInHeader();
+        }
+
+        function updateTitleInHeader() {
+            let activeTitle = titles[0].name;
+            for (let i = titles.length - 1; i >= 0; i--) {
+                if (state.zoromeCount >= titles[i].req) {
+                    activeTitle = titles[i].name;
+                    break;
+                }
+            }
+            document.getElementById('header-title').innerText = activeTitle;
+        }
+
+        // スキンリストの構築
+        function renderSkins() {
+            const container = document.getElementById('skin-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            skins.forEach(skin => {
+                const isUnlocked = skin.type === 'six' 
+                    ? (state.sixZoromeCount >= skin.req) 
+                    : (state.zoromeCount >= skin.req);
+                const isSelected = state.selectedSkin === skin.id;
+
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border flex justify-between items-center transition-all ${
+                    isSelected 
+                        ? 'bg-indigo-600/20 border-indigo-500' 
+                        : isUnlocked 
+                            ? 'bg-slate-500/10 hover:bg-slate-500/20 cursor-pointer' 
+                            : 'opacity-50'
+                }`;
+                card.style.borderColor = isSelected ? '#6366f1' : 'var(--card-border)';
+                card.style.backgroundColor = isSelected ? 'rgba(99, 102, 241, 0.15)' : 'var(--card-bg)';
+
+                if (isUnlocked && !isSelected) {
+                    card.onclick = () => selectSkin(skin.id);
+                }
+
+                let dotPreviewColor = 'bg-slate-700';
+                if (skin.id === 'cyber') dotPreviewColor = 'bg-cyan-400 shadow-[0_0_5px_#06b6d4]';
+                if (skin.id === 'gold') dotPreviewColor = 'bg-amber-400';
+                if (skin.id === 'ruby') dotPreviewColor = 'bg-rose-500';
+                if (skin.id === 'galaxy') dotPreviewColor = 'bg-pink-400';
+                if (skin.id === 'abyss') dotPreviewColor = 'bg-fuchsia-500 shadow-[0_0_5px_#d946ef]';
+                if (skin.id === 'god') dotPreviewColor = 'bg-yellow-500 shadow-[0_0_8px_#ca8a04] animate-pulse';
+
+                const lockText = skin.type === 'six' 
+                    ? `<i class="fa-solid fa-lock text-[8px] mr-1 text-fuchsia-400 animate-pulse"></i>6個ぞろ目 ${skin.req}回`
+                    : `<i class="fa-solid fa-lock text-[8px] mr-1"></i>ぞろ目 ${skin.req}回`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center border bg-slate-950" style="border-color: var(--card-border);">
+                            <span class="w-2.5 h-2.5 rounded-full ${dotPreviewColor}"></span>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm flex items-center gap-2" style="color: var(--text-color);">
+                                ${skin.name}
+                                ${isSelected ? '<span class="text-[10px] bg-indigo-500 text-white px-1.5 py-0.5 rounded">装着中</span>' : ''}
+                            </div>
+                            <p class="text-[10px] mt-0.5" style="color: var(--text-muted);">${skin.desc}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        ${isUnlocked 
+                            ? isSelected 
+                                ? '<i class="fa-solid fa-circle-check text-indigo-500 dark:text-indigo-400"></i>'
+                                : '<span class="text-xs text-indigo-500 dark:text-indigo-400 font-bold">装着する</span>'
+                            : `<span class="text-[10px] bg-slate-800 text-slate-500 px-2 py-1 rounded border border-slate-700">${lockText}</span>`
+                        }
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 称号リストの構築
+        function renderTitles() {
+            const container = document.getElementById('title-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            titles.forEach(title => {
+                const isUnlocked = state.zoromeCount >= title.req;
+
+                const item = document.createElement('div');
+                item.className = `p-2.5 rounded-xl border ${
+                    isUnlocked 
+                        ? 'border-yellow-500/20' 
+                        : 'opacity-50'
+                } transition-all duration-300`;
+                item.style.backgroundColor = 'var(--card-bg)';
+                item.style.borderColor = 'var(--card-border)';
+
+                item.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-xs font-black ${isUnlocked ? 'text-yellow-600 dark:text-yellow-400' : ''} retro-font block" style="${!isUnlocked ? 'color: var(--text-muted)' : ''}">
+                                【${title.name}】
+                            </span>
+                            <span class="text-[10px] mt-1 block" style="color: var(--text-muted);">${title.desc}</span>
+                        </div>
+                        <span class="text-[10px] font-bold ${isUnlocked ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-950/20' : 'bg-slate-800 text-slate-500'} px-2 py-0.5 rounded border" style="border-color: ${isUnlocked ? 'rgba(16, 185, 129, 0.3)' : 'transparent'}">
+                            ${isUnlocked ? '獲得済' : `ぞろ目 ${title.req}回`}
+                        </span>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // スキン変更
+        function selectSkin(skinId) {
+            state.selectedSkin = skinId;
+            saveState();
+            renderSkins();
+            const diceElements = document.querySelectorAll('.dice-container');
+            const selectedSkinData = skins.find(s => s.id === skinId) || skins[0];
+            diceElements.forEach(container => {
+                const dice3D = container.querySelector('.dice-3d');
+                if (dice3D) {
+                    skins.forEach(s => dice3D.classList.remove(s.class));
+                    dice3D.classList.add(selectedSkinData.class);
+                }
+            });
+        }
+
+        // --- モード切替 ---
+        function switchMode(mode) {
+            // モード切替時は安全のためにロール状態を完全解除
+            state.isRolling = false;
+            if (state.isAutoRolling) stopAutoRoll();
+            
+            state.mode = mode;
+            
+            const btnNormal = document.getElementById('btn-mode-normal');
+            const btnZorome = document.getElementById('btn-mode-zorome');
+            const diceSelector = document.getElementById('dice-count-selector');
+            const boardTitle = document.getElementById('board-title');
+            const boardDesc = document.getElementById('board-desc');
+            const resultMsg = document.getElementById('result-message');
+
+            if (resultMsg) resultMsg.style.opacity = '0';
+
+            if (mode === 'normal') {
+                state.diceCount = 1;
+                btnNormal.className = "flex-1 py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-300 bg-indigo-600 text-white shadow-lg shadow-indigo-600/20";
+                btnZorome.className = "flex-1 py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:opacity-85";
+                btnZorome.style.color = 'var(--text-muted)';
+                if (diceSelector) diceSelector.classList.add('hidden');
+                if (boardTitle) boardTitle.innerText = "シングルロール";
+                if (boardDesc) boardDesc.innerText = "1個のダイスを振って運を試すクラシックモード";
+            } else {
+                state.diceCount = 3;
+                updateDiceSelectorUI();
+                btnNormal.className = "flex-1 py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:opacity-85";
+                btnNormal.style.color = 'var(--text-muted)';
+                btnZorome.className = "flex-1 py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-300 bg-indigo-600 text-white shadow-lg shadow-indigo-600/20";
+                btnZorome.style.color = '#fff';
+                if (diceSelector) diceSelector.classList.remove('hidden');
+                if (boardTitle) boardTitle.innerText = "ぞろ目チャレンジ";
+                if (boardDesc) boardDesc.innerText = "設定したすべてのサイコロの目を揃えろ！難易度が高いほど栄誉が！";
+            }
+
+            setupPlayground();
+            updateStatsUI();
+            updateQtyButtonsDisabledState();
+        }
+
+        // ぞろ目モードにおけるダイス数切り替え
+        function setDiceCount(count) {
+            // ロール中やオートプレイ中の場合は何もしない
+            if (state.isRolling || state.isAutoRolling) return;
+            
+            state.diceCount = count;
+            updateDiceSelectorUI();
+            setupPlayground();
+            updateStatsUI();
+            
+            const resultMsg = document.getElementById('result-message');
+            if (resultMsg) resultMsg.style.opacity = '0';
+        }
+
+        // 個数選択ボタンのアクティブ・非アクティブ表示切替
+        function updateDiceSelectorUI() {
+            const buttons = document.querySelectorAll('.dice-qty-btn');
+            buttons.forEach(btn => {
+                const qty = parseInt(btn.innerText.trim());
+                if (qty === state.diceCount) {
+                    btn.className = "dice-qty-btn w-8 h-8 rounded-lg font-bold text-sm bg-indigo-600 text-white shadow-md shadow-indigo-500/20 transition-all";
+                    btn.style.color = '#ffffff';
+                } else {
+                    btn.className = "dice-qty-btn w-8 h-8 rounded-lg font-bold text-sm hover:bg-black/10 dark:hover:bg-white/10 transition-all";
+                    btn.style.color = 'var(--text-color)';
+                }
+            });
+        }
+
+        // ロール中や自動動作中、個数ボタンを物理的かつビジュアル的に無効（Disabled）化する
+        function updateQtyButtonsDisabledState() {
+            const buttons = document.querySelectorAll('.dice-qty-btn');
+            const isDisabled = state.isRolling || state.isAutoRolling;
+            
+            buttons.forEach(btn => {
+                btn.disabled = isDisabled;
+                if (isDisabled) {
+                    btn.style.opacity = '0.4';
+                    btn.style.cursor = 'not-allowed';
+                } else {
+                    btn.style.opacity = '1.0';
+                    btn.style.cursor = 'pointer';
+                }
+            });
+        }
+
+        // ダイス生成
+        function setupPlayground() {
+            const playground = document.getElementById('dice-playground');
+            if (!playground) return;
+            playground.innerHTML = '';
+
+            const selectedSkinData = skins.find(s => s.id === state.selectedSkin) || skins[0];
+
+            for (let i = 0; i < state.diceCount; i++) {
+                const diceContainer = document.createElement('div');
+                diceContainer.className = "dice-container w-24 h-24 flex items-center justify-center";
+                
+                const dice3D = document.createElement('div');
+                dice3D.id = `dice-${i}`;
+                dice3D.className = `dice-3d ${selectedSkinData.class} show-1`;
+                
+                for (let faceNum = 1; faceNum <= 6; faceNum++) {
+                    const face = document.createElement('div');
+                    face.className = `dice-face face-${faceNum}`;
+                    
+                    const grid = document.createElement('div');
+                    grid.className = "grid-dots";
+                    
+                    const activeDots = dotPositions[faceNum];
+                    for (let cell = 0; cell < 9; cell++) {
+                        const cellDiv = document.createElement('div');
+                        cellDiv.className = "w-full h-full flex items-center justify-center";
+                        if (activeDots.includes(cell)) {
+                            const dot = document.createElement('div');
+                            const isRed = faceNum === 1;
+                            dot.className = `dot ${isRed ? 'red' : ''}`;
+                            cellDiv.appendChild(dot);
+                        }
+                        grid.appendChild(cellDiv);
+                    }
+                    
+                    face.appendChild(grid);
+                    dice3D.appendChild(face);
+                }
+                
+                diceContainer.appendChild(dice3D);
+                playground.appendChild(diceContainer);
+            }
+        }
+
+        // --- 分布統計の更新と描画 ---
+        function renderDistributionStats() {
+            const container = document.getElementById('distribution-bars');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const total = Object.values(state.distribution).reduce((a, b) => a + b, 0) || 1;
+
+            for (let face = 1; face <= 6; face++) {
+                const count = state.distribution[face] || 0;
+                const percent = Math.round((count / total) * 100);
+
+                const item = document.createElement('div');
+                item.className = "flex items-center gap-3 text-xs";
+                item.innerHTML = `
+                    <div class="w-4 font-bold flex items-center justify-end gap-1">
+                        <span class="${face === 1 ? 'text-red-500' : ''}">${face}</span>
+                    </div>
+                    <div class="flex-grow h-4 rounded-md bg-black/20 overflow-hidden relative border" style="border-color: var(--card-border);">
+                        <!-- プログレスバー -->
+                        <div class="h-full bg-gradient-to-r ${face === 1 ? 'from-rose-500 to-red-500' : 'from-indigo-500 to-purple-500'} transition-all duration-300" style="width: ${percent}%;"></div>
+                        <!-- テキスト情報 -->
+                        <div class="absolute inset-0 px-2 flex justify-between items-center text-[9px] font-bold text-white leading-none">
+                            <span>${count} 回</span>
+                            <span>${percent}%</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(item);
+            }
+        }
+
+        function resetDistributionStats() {
+            state.distribution = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+            saveState();
+            renderDistributionStats();
+            showToast("📊 出目分布データをリセットしました");
+        }
+
+        // --- 履歴ログの更新と描画 ---
+        function renderHistoryLog() {
+            const container = document.getElementById('history-log-container');
+            if (!container) return;
+
+            if (state.history.length === 0) {
+                container.innerHTML = `<div class="text-xs text-center py-8" style="color: var(--text-muted);">まだロール履歴はありません</div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            state.history.slice(0, 5).forEach((item, index) => {
+                const logItem = document.createElement('div');
+                logItem.className = `flex justify-between items-center p-2 rounded-lg text-xs border ${item.isZorome ? 'border-yellow-500/30 bg-yellow-500/5 animate-pulse' : 'border-slate-800/20'}`;
+                logItem.style.backgroundColor = item.isZorome ? 'rgba(234, 179, 8, 0.05)' : 'var(--card-bg)';
+                logItem.style.borderColor = item.isZorome ? 'rgba(234, 179, 8, 0.25)' : 'var(--card-border)';
+
+                const diceHtml = item.results.map(val => {
+                    const isRed = val === 1;
+                    return `<span class="inline-flex items-center justify-center w-5 h-5 rounded border font-black ${isRed ? 'text-red-500 bg-red-500/10 border-red-500/30' : 'text-slate-300 bg-slate-800/40 border-slate-700/40'}">${val}</span>`;
+                }).join(' ');
+
+                logItem.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-[9px]" style="color: var(--text-muted);">${item.time}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${item.mode === 'zorome' ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-500/20 text-slate-400'}">
+                            ${item.mode === 'zorome' ? `${item.results.length}連` : 'シングル'}
+                        </span>
+                        <div class="flex gap-1">${diceHtml}</div>
+                    </div>
+                    <div>
+                        ${item.isZorome 
+                            ? `<span class="text-[10px] font-black text-yellow-500"><i class="fa-solid fa-star text-[9px] mr-0.5"></i>ぞろ目達成</span>`
+                            : `<span class="text-[9px]" style="color: var(--text-muted);">不揃い</span>`
+                        }
+                    </div>
+                `;
+                container.appendChild(logItem);
+            });
+        }
+
+        function addHistoryRecord(results, isZorome) {
+            const now = new Date();
+            const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            
+            const record = {
+                time: timeStr,
+                mode: state.mode,
+                results: [...results],
+                isZorome: isZorome
+            };
+
+            state.history.unshift(record);
+            if (state.history.length > 20) {
+                state.history.pop();
+            }
+        }
+
+        // --- 自動ロール機能 (オートチャレンジ) ---
+        function toggleAutoRoll() {
+            if (state.isAutoRolling) {
+                stopAutoRoll();
+            } else {
+                startAutoRoll();
+            }
+        }
+
+        function startAutoRoll() {
+            if (state.isRolling) return;
+            state.isAutoRolling = true;
+            
+            const btn = document.getElementById('btn-auto-roll');
+            const btnText = document.getElementById('auto-btn-text');
+            if (btn && btnText) {
+                btn.className = "py-4 px-6 rounded-2xl font-black text-sm border-2 transition-all flex items-center justify-center gap-2 bg-emerald-500/20 border-emerald-500 text-emerald-400 animate-pulse w-full sm:w-auto";
+                btnText.innerText = "自動プレイ中 (ON)";
+            }
+
+            // 個数選択ボタンを無効化
+            updateQtyButtonsDisabledState();
+
+            triggerAutoStep();
+        }
+
+        function stopAutoRoll() {
+            state.isAutoRolling = false;
+            if (state.autoRollTimer) {
+                clearTimeout(state.autoRollTimer);
+                state.autoRollTimer = null;
+            }
+
+            const btn = document.getElementById('btn-auto-roll');
+            const btnText = document.getElementById('auto-btn-text');
+            if (btn && btnText) {
+                btn.className = "py-4 px-6 rounded-2xl font-black text-sm border-2 transition-all flex items-center justify-center gap-2 hover:bg-slate-500/10 w-full sm:w-auto";
+                btn.style.borderColor = "var(--card-border)";
+                btn.style.color = "var(--text-color)";
+                btnText.innerText = "自動で振る (OFF)";
+            }
+
+            // 個数選択ボタンを再有効化
+            updateQtyButtonsDisabledState();
+        }
+
+        function triggerAutoStep() {
+            if (!state.isAutoRolling) return;
+
+            const rollDuration = state.turboMode ? 120 : 600; 
+            state.isRolling = true;
+            updateQtyButtonsDisabledState();
+            playDiceSound();
+
+            const resultMsg = document.getElementById('result-message');
+            if (resultMsg) resultMsg.style.opacity = '0';
+
+            const rollResults = [];
+
+            for (let i = 0; i < state.diceCount; i++) {
+                const dice3D = document.getElementById(`dice-${i}`);
+                if (!dice3D) continue;
+
+                if (state.turboMode) {
+                    dice3D.classList.add('turbo-spin');
+                } else {
+                    dice3D.classList.add('fast-spin');
+                }
+
+                const finalFace = Math.floor(Math.random() * 6) + 1;
+                rollResults.push(finalFace);
+
+                const factor = state.turboMode ? 2 : 3;
+                const randX = (Math.floor(Math.random() * factor) + factor) * 360;
+                const randY = (Math.floor(Math.random() * factor) + factor) * 360;
+                let finalRotateX = 0, finalRotateY = 0;
+
+                switch (finalFace) {
+                    case 1: finalRotateX = 0; finalRotateY = 0; break;
+                    case 2: finalRotateX = 0; finalRotateY = -90; break;
+                    case 3: finalRotateX = -90; finalRotateY = 0; break;
+                    case 4: finalRotateX = 90; finalRotateY = 0; break;
+                    case 5: finalRotateX = 0; finalRotateY = 90; break;
+                    case 6: finalRotateX = 180; finalRotateY = 0; break;
+                }
+
+                dice3D.style.transform = `rotateX(${randX + finalRotateX}deg) rotateY(${randY + finalRotateY}deg)`;
+            }
+
+            state.autoRollTimer = setTimeout(() => {
+                state.isRolling = false;
+                state.totalRolls++;
+
+                rollResults.forEach(face => {
+                    state.distribution[face] = (state.distribution[face] || 0) + 1;
+                });
+
+                let isZoromeMatched = false;
+
+                if (state.mode === 'normal') {
+                    const rollVal = rollResults[0];
+                    if (resultMsg) {
+                        resultMsg.innerText = `出目: ${rollVal}！`;
+                        resultMsg.className = "h-8 font-extrabold text-lg tracking-wide transition-all duration-300 opacity-100";
+                        resultMsg.style.color = "var(--text-color)";
+                    }
+                    addHistoryRecord(rollResults, false);
+                } else {
+                    const allEqual = rollResults.every(val => val === rollResults[0]);
+                    isZoromeMatched = allEqual;
+
+                    addHistoryRecord(rollResults, allEqual);
+                    
+                    if (allEqual) {
+                        state.zoromeCount++;
+                        if (state.diceCount === 6) {
+                            state.sixZoromeCount = (state.sixZoromeCount || 0) + 1;
+                        }
+
+                        if (state.diceCount > state.maxZorome) {
+                            state.maxZorome = state.diceCount;
+                        }
+
+                        playSuccessSound();
+                        createConfetti();
+
+                        if (resultMsg) {
+                            if (state.diceCount === 6) {
+                                resultMsg.innerText = `🎉 奇跡降臨！6個すべて【 ${rollResults[0]} 】の究極ぞろ目達成！ 🎉`;
+                                resultMsg.className = "h-8 font-extrabold text-lg text-fuchsia-500 dark:text-fuchsia-400 tracking-wide transition-all duration-300 opacity-100 animate-bounce";
+                            } else {
+                                resultMsg.innerText = `✨ 見事！ ${state.diceCount}個すべて【 ${rollResults[0]} 】のぞろ目を達成！ ✨`;
+                                resultMsg.className = "h-8 font-extrabold text-lg text-yellow-600 dark:text-yellow-400 tracking-wide transition-all duration-300 opacity-100 animate-pulse";
+                            }
+                        }
+                        
+                        checkNewUnlocks();
+                        stopAutoRoll();
+                    } else {
+                        if (resultMsg) {
+                            resultMsg.innerText = `出目: ${rollResults.join(' - ')} (不揃い)`;
+                            resultMsg.className = "h-8 font-extrabold text-lg tracking-wide transition-all duration-300 opacity-100";
+                            resultMsg.style.color = "var(--text-muted)";
+                        }
+                    }
+                }
+
+                saveState();
+                renderSkins();
+                renderTitles();
+                renderDistributionStats();
+                renderHistoryLog();
+
+                for (let i = 0; i < state.diceCount; i++) {
+                    const dice3D = document.getElementById(`dice-${i}`);
+                    if (dice3D) {
+                        dice3D.classList.remove('fast-spin');
+                        dice3D.classList.remove('turbo-spin');
+                    }
+                }
+
+                // ロールが一度終わるごとに、Disabled状態を再評価
+                updateQtyButtonsDisabledState();
+
+                const nextStepDelay = state.turboMode ? 50 : 400;
+
+                if (state.isAutoRolling && !isZoromeMatched) {
+                    state.autoRollTimer = setTimeout(triggerAutoStep, nextStepDelay);
+                }
+
+            }, rollDuration);
+        }
+
+        // --- 通常のダイスロールアクション ---
+        function rollDice() {
+            if (state.isRolling) return;
+            if (state.isAutoRolling) stopAutoRoll();
+
+            state.isRolling = true;
+            updateQtyButtonsDisabledState();
+            playDiceSound();
+
+            const resultMsg = document.getElementById('result-message');
+            if (resultMsg) resultMsg.style.opacity = '0';
+
+            const rollResults = [];
+            const rollDuration = state.turboMode ? 120 : 1500;
+
+            for (let i = 0; i < state.diceCount; i++) {
+                const dice3D = document.getElementById(`dice-${i}`);
+                if (!dice3D) continue;
+
+                if (state.turboMode) {
+                    dice3D.classList.add('turbo-spin');
+                }
+
+                const finalFace = Math.floor(Math.random() * 6) + 1;
+                rollResults.push(finalFace);
+
+                const countFactor = state.turboMode ? 2 : 4;
+                const randX = (Math.floor(Math.random() * countFactor) + countFactor) * 360;
+                const randY = (Math.floor(Math.random() * countFactor) + countFactor) * 360;
+                
+                let finalRotateX = 0;
+                let finalRotateY = 0;
+
+                switch (finalFace) {
+                    case 1: finalRotateX = 0; finalRotateY = 0; break;
+                    case 2: finalRotateX = 0; finalRotateY = -90; break;
+                    case 3: finalRotateX = -90; finalRotateY = 0; break;
+                    case 4: finalRotateX = 90; finalRotateY = 0; break;
+                    case 5: finalRotateX = 0; finalRotateY = 90; break;
+                    case 6: finalRotateX = 180; finalRotateY = 0; break;
+                }
+
+                dice3D.style.transform = `rotateX(${randX + finalRotateX}deg) rotateY(${randY + finalRotateY}deg)`;
+            }
+
+            setTimeout(() => {
+                state.isRolling = false;
+                rollResults.forEach(face => {
+                    state.distribution[face] = (state.distribution[face] || 0) + 1;
+                });
+
+                state.totalRolls++;
+
+                if (resultMsg) {
+                    if (state.mode === 'normal') {
+                        const rollVal = rollResults[0];
+                        resultMsg.innerText = `出目: ${rollVal}！`;
+                        resultMsg.className = "h-8 font-extrabold text-lg tracking-wide transition-all duration-300 opacity-100";
+                        resultMsg.style.color = "var(--text-color)";
+                        addHistoryRecord(rollResults, false);
+                    } else {
+                        const allEqual = rollResults.every(val => val === rollResults[0]);
+                        addHistoryRecord(rollResults, allEqual);
+                        
+                        if (allEqual) {
+                            state.zoromeCount++;
+                            
+                            if (state.diceCount === 6) {
+                                state.sixZoromeCount = (state.sixZoromeCount || 0) + 1;
+                            }
+
+                            if (state.diceCount > state.maxZorome) {
+                                state.maxZorome = state.diceCount;
+                            }
+
+                            playSuccessSound();
+                            createConfetti();
+
+                            if (state.diceCount === 6) {
+                                resultMsg.innerText = `🎉 奇跡降臨！6個すべて【 ${rollResults[0]} 】の究極ぞろ目達成！ 🎉`;
+                                resultMsg.className = "h-8 font-extrabold text-lg text-fuchsia-500 dark:text-fuchsia-400 tracking-wide transition-all duration-300 opacity-100 animate-bounce";
+                            } else {
+                                resultMsg.innerText = `✨ 見事！ ${state.diceCount}個すべて【 ${rollResults[0]} 】のぞろ目を達成！ ✨`;
+                                resultMsg.className = "h-8 font-extrabold text-lg text-yellow-600 dark:text-yellow-400 tracking-wide transition-all duration-300 opacity-100 animate-pulse";
+                            }
+                            
+                            checkNewUnlocks();
+                        } else {
+                            resultMsg.innerText = `出目: ${rollResults.join(' - ')} (不揃い)`;
+                            resultMsg.className = "h-8 font-extrabold text-lg tracking-wide transition-all duration-300 opacity-100";
+                            resultMsg.style.color = "var(--text-muted)";
+                        }
+                    }
+                }
+
+                if (state.turboMode) {
+                    for (let i = 0; i < state.diceCount; i++) {
+                        const dice3D = document.getElementById(`dice-${i}`);
+                        if (dice3D) dice3D.classList.remove('turbo-spin');
+                    }
+                }
+
+                saveState();
+                renderSkins();
+                renderTitles();
+                renderDistributionStats();
+                renderHistoryLog();
+                updateQtyButtonsDisabledState(); // 個数ボタンの有効状態を更新
+
+            }, rollDuration);
+        }
+
+        // --- シークレット・裏技コード入力チェック ---
+        function checkSecretCode() {
+            const inputField = document.getElementById('secret-code-input');
+            if (!inputField) return;
+
+            const code = inputField.value.trim().toUpperCase();
+            if (!code) return;
+
+            let isRecognized = false;
+
+            if (code === 'GODMODE') {
+                state.sixZoromeCount = Math.max(state.sixZoromeCount, 3);
+                isRecognized = true;
+                showToast("⚡ COMMAND: GODMODE DEPLOYED! 究極スキンを解放しました！");
+            } 
+            else if (code === 'TURBO') {
+                state.turboMode = !state.turboMode;
+                isRecognized = true;
+                
+                const indicator = document.getElementById('status-turbo');
+                if (state.turboMode) {
+                    if (indicator) indicator.classList.remove('hidden');
+                    showToast("⚡ COMMAND: TURBO BOOST ENABLED! 極限の爆速プレイが可能！");
+                } else {
+                    if (indicator) indicator.classList.add('hidden');
+                    showToast("🔌 COMMAND: TURBO BOOST DISABLED! 通常速度に戻りました。");
+                }
+            } 
+            else if (code === 'BONUS') {
+                state.zoromeCount += 50;
+                isRecognized = true;
+                showToast("⚡ COMMAND: BONUS POINTS INJECTED! ぞろ目回数+50！");
+            } 
+            else if (code === 'RAINBOW') {
+                state.customBgFrom = '#ec4899'; // Pink
+                state.customBgTo = '#06b6d4';   // Cyan
+                isRecognized = true;
+                applyThemeUI();
+                showToast("🌈 COMMAND: RAINBOW THEME APPLIED!");
+            }
+
+            if (isRecognized) {
+                saveState();
+                renderSkins();
+                renderTitles();
+                setupPlayground(); // 現在のダイス表示をリフレッシュ
+                inputField.value = '';
+            } else {
+                showToast("❌ SYSTEM: ERROR_UNRECOGNIZED_COMMAND (無効なコマンドです)");
+            }
+        }
+
+        // アンロック通知
+        function checkNewUnlocks() {
+            skins.forEach(skin => {
+                if (skin.type === 'six' && state.sixZoromeCount === skin.req) {
+                    showToast(`🔥 【奇跡】限定スキン「${skin.name}」がアンロックされました！`);
+                } else if (skin.type === 'normal' && state.zoromeCount === skin.req) {
+                    showToast(`🎨 新しいスキン「${skin.name}」がアンロックされました！`);
+                }
+            });
+
+            titles.forEach(title => {
+                if (state.zoromeCount === title.req) {
+                    showToast(`🏆 新しい称号「${title.name}」を獲得しました！`);
+                }
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = "fixed bottom-8 left-1/2 -translate-x-1/2 z-50 bg-indigo-950/90 border border-indigo-400 text-indigo-100 font-bold px-6 py-3 rounded-full shadow-2xl flex items-center gap-2 animate-bounce text-center text-xs sm:text-sm";
+            toast.innerHTML = `<i class="fa-solid fa-circle-check text-yellow-400"></i> ${message}`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+
+        // --- 紙吹雪エフェクト ---
+        function createConfetti() {
+            const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#a855f7', '#06b6d4'];
+            for (let i = 0; i < 80; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                
+                const size = Math.random() * 8 + 6;
+                conf.style.width = size + 'px';
+                conf.style.height = size + 'px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-20px';
+                
+                conf.style.animationDelay = Math.random() * 1.5 + 's';
+                conf.style.animationDuration = Math.random() * 2 + 2 + 's';
+                conf.style.transform = `rotate(${Math.random() * 360}deg)`;
+                
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 4000);
+            }
+        }
+
+        // --- リセット処理モーダル ---
+        function confirmReset() {
+            const modal = document.getElementById('custom-modal');
+            if (modal) {
+                modal.classList.remove('pointer-events-none');
+                modal.classList.add('opacity-100');
+            }
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            if (modal) {
+                modal.classList.add('pointer-events-none');
+                modal.classList.remove('opacity-100');
+            }
+        }
+
+        function resetData() {
+            if (state.isAutoRolling) stopAutoRoll();
+            localStorage.removeItem('dice_colosseum_save_v4_secret');
+            
+            state.zoromeCount = 0;
+            state.totalRolls = 0;
+            state.maxZorome = 0;
+            state.sixZoromeCount = 0;
+            state.selectedSkin = 'classic';
+            state.theme = 'dark';
+            state.customBgFrom = '#1e1b4b';
+            state.customBgTo = '#0f172a';
+            state.soundOn = true;
+            state.distribution = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+            state.history = [];
+            state.turboMode = false;
+            
+            const indicator = document.getElementById('status-turbo');
+            if (indicator) indicator.classList.add('hidden');
+
+            closeModal();
+            switchMode('normal');
+            renderSkins();
+            renderTitles();
+            applyThemeUI();
+            updateSoundUI();
+            renderDistributionStats();
+            renderHistoryLog();
+            updateStatsUI();
+            showToast("すべてのデータを初期化しました。");
+        }
+
+        // --- シェア用コンテンツ生成とアクション ---
+        function getActiveTitle() {
+            let activeTitle = titles[0].name;
+            for (let i = titles.length - 1; i >= 0; i--) {
+                if (state.zoromeCount >= titles[i].req) {
+                    activeTitle = titles[i].name;
+                    break;
+                }
+            }
+            return activeTitle;
+        }
+
+        function buildShareText() {
+            const title = getActiveTitle();
+            const skin = skins.find(s => s.id === state.selectedSkin) || skins[0];
+            const skinName = skin ? skin.name : 'クラシックウッド';
+            const maxZoromeStr = state.maxZorome > 0 ? `${state.maxZorome}連ぞろ目` : '未達成';
+            const sixCount = state.sixZoromeCount || 0;
+            
+            return `🎲 【DICE COLOSSEUM】実績報告 🎲\n` +
+                   `👑 現在の称号: ${title}\n` +
+                   `✨ ぞろ目達成回数: ${state.zoromeCount}回\n` +
+                   `🔥 最高難易度突破: ${maxZoromeStr}\n` +
+                   `💀 伝説の6個ぞろ目: ${sixCount}回\n` +
+                   `🎨 お気に入りスキン: ${skinName}\n` +
+                   `⚡ 総ロール回数: ${state.totalRolls}回\n\n` +
+                   `確率を支配して限定スキンを手に入れよう！\n` +
+                   `#DiceColosseum`;
+        }
+
+        function shareOnLINE() {
+            const text = buildShareText();
+            const shareUrl = `https://social-plugins.line.me/lineit/share?text=${encodeURIComponent(text)}`;
+            window.open(shareUrl, '_blank');
+        }
+
+        function copyStats() {
+            const text = buildShareText();
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast("📋 実績テキストをコピーしました！LINEなどでシェアしてね！");
+                } else {
+                    showToast("❌ コピーに失敗しました。対応していない可能性があります。");
+                }
+            } catch (err) {
+                showToast("❌ コピー処理でエラーが発生しました。");
+            }
+            
+            document.body.removeChild(textarea);
+        }
+    </script>
+</body>
+</html>
